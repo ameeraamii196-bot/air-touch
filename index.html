@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Air Mouse - Gesture Control</title>
+    <link rel="stylesheet" href="styles.css">
+    <!-- TensorFlow.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.15.0/dist/tf.min.js"></script>
+    <!-- TensorFlow.js HandPose CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/handpose@0.1.0/dist/handpose.js"></script>
+    <!-- MediaPipe Hands CDN - Updated to latest version -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js"></script>
+    <!-- MediaPipe Camera Utils -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1640029074/camera_utils.js"></script>
+    <!-- MediaPipe Drawing Utils -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils@0.3.1624666670/drawing_utils.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Air Mouse</h1>
+            <div class="controls">
+                <select id="trackingEngine">
+                    <option value="mediapipe">MediaPipe Hands</option>
+                    <option value="tensorflow">TensorFlow.js HandPose</option>
+                </select>
+                <button id="startTracking" class="control-btn">Start Hand Tracking</button>
+                <button id="toggleControl" class="control-btn" disabled>Enable Gesture Control</button>
+                <label for="sensitivity">Pinch Sensitivity: <span id="sensitivityValue">0.05</span></label>
+                <input type="range" id="sensitivity" min="0.01" max="0.1" step="0.01" value="0.05">
+                <label for="cursorSpeed">Cursor Speed: <span id="cursorSpeedValue">1.0</span></label>
+                <input type="range" id="cursorSpeed" min="0.5" max="2.0" step="0.1" value="1.0">
+                <button id="darkModeToggle" class="control-btn">Dark Mode</button>
+            </div>
+        </header>
+        <div class="main-content">
+            <div class="webcam-panel">
+                <video id="webcam" autoplay playsinline muted crossorigin="anonymous"></video>
+                <div id="cameraStatus" class="camera-status">Camera: Initializing...</div>
+                <canvas id="canvas" class="output_canvas"></canvas>
+                <div id="cursor" class="virtual-cursor"></div>
+            </div>
+            <div class="status-panel">
+                <div class="status-item">
+                    <span class="label">FPS:</span>
+                    <span id="fps" class="value">0</span>
+                </div>
+                <div class="status-item">
+                    <span class="label">Mode:</span>
+                    <span id="mode" class="value">Inactive</span>
+                </div>
+                <div class="status-item">
+                    <span class="label">Gesture:</span>
+                    <span id="gesture" class="value">None</span>
+                </div>
+                <div class="debug-panel">
+                    <h3>Debug Info</h3>
+                    <div id="fingerStates"></div>
+                    <div id="pinchDistances"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="handTracking.js"></script>
+    <script src="gestureController.js"></script>
+    <script src="cursorController.js"></script>
+    <script src="main.js"></script>
+</body>
+</html>

@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Camera Diagnostic Tool</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0a0a;
+            color: #ffffff;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            color: #00ffff;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.3);
+        }
+        
+        .section {
+            background: #1a1a1a;
+            border: 1px solid #333333;
+            border-radius: 5px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .section h2 {
+            color: #00ffff;
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #00ffff;
+            padding-bottom: 10px;
+        }
+        
+        .test-item {
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .test-item.pass {
+            background: rgba(0, 255, 0, 0.1);
+            border-left: 3px solid #00ff00;
+        }
+        
+        .test-item.fail {
+            background: rgba(255, 68, 68, 0.1);
+            border-left: 3px solid #ff4444;
+        }
+        
+        .test-item.warning {
+            background: rgba(255, 255, 0, 0.1);
+            border-left: 3px solid #ffff00;
+        }
+        
+        .status-icon {
+            font-size: 1.5rem;
+            min-width: 30px;
+        }
+        
+        video {
+            width: 100%;
+            max-width: 400px;
+            height: auto;
+            border: 2px solid #00ffff;
+            border-radius: 5px;
+            margin-top: 15px;
+            background: #000;
+        }
+        
+        button {
+            background: #00ffff;
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        
+        button:hover {
+            background: #00ff00;
+        }
+        
+        button:disabled {
+            background: #666;
+            cursor: not-allowed;
+        }
+        
+        .console-output {
+            background: #000;
+            color: #00ff00;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 0.9rem;
+            height: 200px;
+            overflow-y: auto;
+            margin-top: 10px;
+            border: 1px solid #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📷 Air Mouse Camera Diagnostic Tool</h1>
+        
+        <div class="section">
+            <h2>System Information</h2>
+            <div id="systemInfo"></div>
+        </div>
+        
+        <div class="section">
+            <h2>Browser API Support</h2>
+            <div id="apiSupport"></div>
+        </div>
+        
+        <div class="section">
+            <h2>Camera Test</h2>
+            <div id="cameraTest"></div>
+            <button id="testCameraBtn">Test Camera Access</button>
+            <video id="testVideo" autoplay playsinline muted style="display: none;"></video>
+            <div id="cameraPreview"></div>
+        </div>
+        
+        <div class="section">
+            <h2>Console Output</h2>
+            <div class="console-output" id="console"></div>
+        </div>
+    </div>
+    
+    <script>
+        const consoleLog = (message, type = 'log') => {
+            const consoleDiv = document.getElementById('console');
+            const entry = document.createElement('div');
+            const timestamp = new Date().toLocaleTimeString();
+            entry.textContent = `[${timestamp}] ${message}`;
+            consoleDiv.appendChild(entry);
+            consoleDiv.scrollTop = consoleDiv.scrollHeight;
+        };
+        
+        // Override console methods
+        const originalLog = console.log;
+        const originalWarn = console.warn;
+        const originalError = console.error;
+        
+        console.log = function(...args) {
+            originalLog.apply(console, args);
+            consoleLog(args.join(' '), 'log');
+        };
+        
+        console.warn = function(...args) {
+            originalWarn.apply(console, args);
+            consoleLog('⚠️ ' + args.join(' '), 'warn');
+        };
+        
+        console.error = function(...args) {
+            originalError.apply(console, args);
+            consoleLog('❌ ' + args.join(' '), 'error');
+        };
+        
+        const addTest = (id, title, result, message) => {
+            const container = document.getElementById(id);
+            const item = document.createElement('div');
+            item.className = `test-item ${result}`;
+            item.innerHTML = `
+                <span class="status-icon">${result === 'pass' ? '✅' : result === 'fail' ? '❌' : '⚠️'}</span>
+                <div>
+                    <strong>${title}:</strong> ${message}
+                </div>
+            `;
+            container.appendChild(item);
+        };
+        
+        // System Information
+        const sysInfo = document.getElementById('systemInfo');
+        addTest('systemInfo', 'Browser', 'pass', navigator.userAgent.substring(0, 50) + '...');
+        addTest('systemInfo', 'Platform', 'pass', navigator.platform);
+        addTest('systemInfo', 'Secure Context (HTTPS)', window.isSecureContext ? 'pass' : 'warning', 
+            window.isSecureContext ? 'Yes (Secure)' : 'No (Localhost OK)');
+        
+        // API Support
+        const hasGetUserMedia = !!navigator.mediaDevices?.getUserMedia;
+        addTest('apiSupport', 'getUserMedia', hasGetUserMedia ? 'pass' : 'fail', 
+            hasGetUserMedia ? 'Available' : 'Not supported - Camera access impossible');
+        
+        const hasEnumerateDevices = !!navigator.mediaDevices?.enumerateDevices;
+        addTest('apiSupport', 'enumerateDevices', hasEnumerateDevices ? 'pass' : 'fail',
+            hasEnumerateDevices ? 'Available' : 'Not supported');
+        
+        // Check for MediaPipe and TensorFlow
+        const mediaInfo = document.createElement('div');
+        mediaInfo.innerHTML = '<strong>External Libraries:</strong><br>';
+        mediaInfo.innerHTML += '• MediaPipe Hands: <span id="mediapipe-status">Loading...</span><br>';
+        mediaInfo.innerHTML += '• TensorFlow.js: <span id="tensorflow-status">Loading...</span>';
+        document.getElementById('apiSupport').appendChild(mediaInfo);
+        
+        setTimeout(() => {
+            document.getElementById('mediapipe-status').textContent = typeof Hands !== 'undefined' ? '✅ Loaded' : '❌ Not loaded';
+            document.getElementById('tensorflow-status').textContent = typeof tf !== 'undefined' ? '✅ Loaded' : '❌ Not loaded';
+        }, 2000);
+        
+        // Camera Test
+        const testCameraBtn = document.getElementById('testCameraBtn');
+        const testVideo = document.getElementById('testVideo');
+        const cameraPreview = document.getElementById('cameraPreview');
+        
+        testCameraBtn.addEventListener('click', async () => {
+            testCameraBtn.disabled = true;
+            testCameraBtn.textContent = 'Testing...';
+            document.getElementById('cameraTest').innerHTML = '';
+            
+            try {
+                console.log('Starting camera test...');
+                
+                const constraints = { video: true };
+                console.log('Requesting camera with constraints:', JSON.stringify(constraints));
+                
+                const stream = await navigator.mediaDevices.getUserMedia(constraints);
+                console.log('✅ Camera access granted!');
+                
+                addTest('cameraTest', 'Camera Access', 'pass', 'Permission granted');
+                
+                testVideo.srcObject = stream;
+                testVideo.style.display = 'block';
+                
+                testVideo.onloadedmetadata = () => {
+                    console.log(`Video dimensions: ${testVideo.videoWidth}x${testVideo.videoHeight}`);
+                    addTest('cameraTest', 'Video Stream', 'pass', 
+                        `${testVideo.videoWidth}x${testVideo.videoHeight} @ ${testVideo.videoWidth > 640 ? 'HD' : 'VGA'}`);
+                };
+                
+                // Get camera info
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const cameras = devices.filter(device => device.kind === 'videoinput');
+                console.log(`Found ${cameras.length} camera(s)`);
+                cameras.forEach((camera, i) => {
+                    console.log(`Camera ${i + 1}: ${camera.label || 'Unknown camera'}`);
+                });
+                
+                if (cameras.length > 0) {
+                    addTest('cameraTest', 'Camera Found', 'pass', 
+                        `${cameras.length} camera(s): ${cameras.map(c => c.label || 'Unknown').join(', ')}`);
+                }
+                
+                // Test camera will stay active until page is closed
+                
+            } catch (error) {
+                console.error('Camera test failed:', error.message);
+                console.error('Error name:', error.name);
+                
+                let errorType = 'fail';
+                let message = error.message;
+                
+                if (error.name === 'NotAllowedError') {
+                    errorType = 'warning';
+                    message = 'Camera access denied by user. Check browser permissions.';
+                } else if (error.name === 'NotFoundError') {
+                    errorType = 'fail';
+                    message = 'No camera found. Check device connections.';
+                } else if (error.name === 'NotReadableError') {
+                    errorType = 'warning';
+                    message = 'Camera is in use by another application.';
+                } else if (error.name === 'SecurityError') {
+                    errorType = 'fail';
+                    message = 'Security error. Try HTTPS or localhost.';
+                }
+                
+                addTest('cameraTest', 'Camera Error', errorType, message);
+            }
+            
+            testCameraBtn.disabled = false;
+            testCameraBtn.textContent = 'Test Camera Access';
+        });
+        
+        console.log('Camera diagnostic tool loaded. Click "Test Camera Access" to begin.');
+    </script>
+</body>
+</html>
